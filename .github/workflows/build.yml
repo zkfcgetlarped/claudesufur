@@ -1,0 +1,19 @@
+name: build
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: setup msvc
+        uses: ilammy/msvc-dev-cmd@v1
+      - name: build
+        run: |
+          cl /LD /EHsc /O2 src\cheat.cpp /link /out:robrun_cheat.dll
+          cl /EHsc /O2 src\inject.cpp /link /out:injector.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: robrunsulfur
+          path: |
+            robrun_cheat.dll
+            injector.exe
