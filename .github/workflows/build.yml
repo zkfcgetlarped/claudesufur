@@ -1,19 +1,32 @@
 name: build
 on: [push, workflow_dispatch]
+
 jobs:
   build:
     runs-on: windows-latest
+
     steps:
       - uses: actions/checkout@v4
-      - name: setup msvc
-        uses: ilammy/msvc-dev-cmd@v1
-      - name: build
+
+      # ── Clone dependencies ───────────────────────────────────
+      - name: clone minhook
+        run: git clone --depth 1 --branch v1.3.3 https://github.com/TsudaKageyu/minhook.git C:/libs/minhook
+
+      - name: clone imgui
+        run: git clone --depth 1 --branch v1.90.9 https://github.com/ocornut/imgui.git C:/libs/imgui
+
+      # ── Configure & build ────────────────────────────────────
+      - name: configure cmake
         run: |
-          cl /LD /EHsc /O2 src\cheat.cpp /link /out:robrun_cheat.dll
-          cl /EHsc /O2 src\inject.cpp /link /out:injector.exe
+          cmake -B build -G "Visual Studio 17 2022" -A x64 `
+            -DMINHOOK_DIR=C:/libs/minhook `
+            -DIMGUI_DIR=C:/libs/imgui
+
+      - name: build
+        run: cmake --build build --config Release
+
+      # ── Upload ───────────────────────────────────────────────
       - uses: actions/upload-artifact@v4
         with:
           name: robrunsulfur
-          path: |
-            robrun_cheat.dll
-            injector.exe
+          path: build/Release/sulfur_rob.dll
